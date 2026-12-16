@@ -67,6 +67,16 @@ function deckPanel(){
 function resetCard(d){
  Object.assign(d,{step:1,answer:'',wrong:false})
 }
+// Clicking the word or the card background moves keyboard focus to the page.
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||e.defaultPrevented||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+ const next=document.querySelector('.deckCard #deckNext')
+ if(!next||document.querySelector('#deckAnswer')||document.querySelector('dialog[open]'))return
+ if(e.target!==document.body&&e.target!==next)return
+ e.preventDefault()
+ if(!e.repeat)next.click()
+})
+
 function learnDeck(){
  const d=activeDeck(),group=learnable()
  if(!group.length)return home()
@@ -90,7 +100,7 @@ function learnDeck(){
  if(!save(words))return
  nav(0)
  const feedback=`<p class="danger" role="alert">Chưa đúng. Đáp án đúng là <b>${esc(w.word)}</b></p>`
- const speaker=hear("speak(activeDeck().order[activeDeck().index],'en-US');document.querySelector('#deckAnswer')?.focus()")
+ const speaker=hear("speak(activeDeck().order[activeDeck().index],'en-US');(document.querySelector('#deckAnswer')||document.querySelector('#deckNext')).focus()")
  const letters=mix([...w.word])
  if(letters.join('')===w.word)letters.push(letters.shift())
  main.innerHTML=`<section class="deckLesson">
