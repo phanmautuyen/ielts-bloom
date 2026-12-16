@@ -57,11 +57,11 @@ function save(list){
  catch{alert('Không thể lưu. Hãy kiểm tra dung lượng và quyền lưu dữ liệu.');return false}
  words=list;return true
 }
-function speak(word){
+function speak(word,lang='en-GB'){
  if(!window.speechSynthesis)return note('Trình duyệt chưa hỗ trợ đọc thành tiếng.')
  speechSynthesis.cancel()
  const u=new SpeechSynthesisUtterance(word)
- u.lang='en-GB';u.rate=.82
+ u.lang=lang;u.rate=.82
  u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))note('Hãy bật giọng đọc tiếng Anh trên thiết bị.')}
  speechSynthesis.speak(u)
 }
@@ -94,9 +94,10 @@ try{
  if(Object.keys(topics).includes(last.topic))topic=last.topic
  }
 }catch{}
-const included=w=>personal?!w.topic:w.topic&&(!topic||w.topic===topic)
+const included=w=>personal?!w.topic&&deckOf(w)===activeDeck():w.topic&&(!topic||w.topic===topic)
 const pool=()=>words.filter(included)
-const due=()=>pool().filter(w=>w.due<=Date.now())
+const learnable=()=>pool().filter(w=>!w.known)
+const due=()=>learnable().filter(w=>w.due<=Date.now())
 const stage=w=>w.level===0?0:w.level<4?1:2
 $('#backup').insertAdjacentHTML('afterbegin',icons['cloud-download'])
 function nav(n){
@@ -111,7 +112,7 @@ function picker(){
  return `${vocabLinks()}<div class="sources"><div class="switch">
  ${btn('Từ của tôi <span class="count">'+count+'</span>','choose(true)',personal?'active':'')}
  ${btn('Kho từ A2 <span class="count">'+catalog.length+'</span>','choose(false)',personal?'':'active')}</div>
- ${personal?'':`<select aria-label="Chủ đề" onchange="choose(false,this.value)"><option value="">Tất cả chủ đề</option>${Object.keys(topics).map(t=>'<option '+(topic===t?'selected':'')+'>'+esc(t)+'</option>').join('')}</select>`}</div>`
+ ${personal?deckPicker():`<select aria-label="Chủ đề" onchange="choose(false,this.value)"><option value="">Tất cả chủ đề</option>${Object.keys(topics).map(t=>'<option '+(topic===t?'selected':'')+'>'+esc(t)+'</option>').join('')}</select>`}</div>`
 }
 let viewId=0
 function choose(mine,t=topic){
@@ -126,7 +127,7 @@ function home(){
  try{localStorage.setItem('bloom.source',JSON.stringify({personal,topic}))}catch{}
  const size=due().length
  main.innerHTML=`<div class="flex title"><h1>Sổ từ vựng</h1>${btn('Thêm từ','add()','primary','plus')}</div>
- ${picker()}<section class="hero" data-size="${size}"><svg viewBox="0 0 550 190" xmlns="http://www.w3.org/2000/svg">
+ ${picker()}${personal?deckPanel():''}<section class="hero" data-size="${size}"><svg viewBox="0 0 550 190" xmlns="http://www.w3.org/2000/svg">
 <defs>
 <linearGradient id="sky"><stop stop-color="#c1f3e4" stop-opacity="0"/><stop offset="1" stop-color="#b0ebdd"/></linearGradient>
 <linearGradient id="paper"><stop stop-color="#ffe4b7"/><stop offset=".2" stop-color="#fff6df"/><stop offset="1" stop-color="#fffdf2"/></linearGradient>
@@ -171,6 +172,7 @@ function home(){
  <section class="panel"><div class="tools"><div class="tabs"></div><label class="search">${icons.search}<input type="search" aria-label="Tìm từ vựng" placeholder="Tìm từ vựng..." value="${esc(query)}" oninput="query=this.value;rows()"></label></div>
  <div class="row head"><span>Từ vựng</span><span>Loại từ</span><span>Nghĩa tiếng Việt</span><span>Trạng thái</span></div><div id="rows"></div>
  <footer>${personal?'Bôi đen một từ tiếng Anh để tra nhanh.':'Bộ từ gợi ý cho IELTS 3.5 · Chọn chủ đề để ôn riêng từng nhóm 10 từ.'}</footer></section>`
+ if(personal)$('.hero').remove()
  rows()
 }
 function rows(){
@@ -180,7 +182,7 @@ function rows(){
  const n=stage(w)
  if(!included(w)||(tab&&n!==tab-1)||!(w.word+' '+w.vi).toLowerCase().includes(q))return ''
  return `<div class="row"><div class="word">${hear('play(words['+i+'])')}<div><b lang="en">${esc(w.word)}</b><small>${esc(w.ipa)}</small></div></div>
- <span class="type t${types.indexOf(w.type)}">${esc(w.type||'—')}</span><span class="meaning">${esc(w.vi)}</span><span class="state s${n}">${labels[n]}</span>
+ <span class="type t${types.indexOf(w.type)}">${esc(w.type||'—')}</span><span class="meaning">${esc(w.vi)}</span><span class="state s${n}">${!w.topic&&w.known?'Đã biết':labels[n]}</span>
  ${w.topic?iconBtn('Xem từ '+w.word,'detail('+i+')','book-open'):iconBtn('Chỉnh sửa '+w.word,'edit('+i+')','ellipsis')}</div>`
  }).join('')||'<p class="card center">Chưa có từ phù hợp.</p>'
 }
@@ -223,7 +225,7 @@ async function batch(){
 }
 function fields(w,i){
  return `<fieldset id="f${i}" data-index="${i}"><legend>${esc(w.word)}</legend><div class="flex">${hear('play(drafts['+i+'])')}${w.due?'Ôn lại '+new Date(w.due).toLocaleString('vi-VN'):''}${drafts.length>1?iconBtn('Bỏ từ này','this.closest(\'fieldset\').remove()','x'):''}</div>`+
- ['vi','ipa','type'].map((k,j)=>`<label>${['Nghĩa tiếng Việt *','Phiên âm','Loại từ'][j]}<input name="${k}" oninput="this.dataset.changed=1" value="${esc(w[k])}"></label>`).join('')+'</fieldset>'
+ ['vi','ipa','type'].map((k,j)=>`<label>${['Nghĩa tiếng Việt *','Phiên âm','Loại từ'][j]}<input name="${k}" oninput="this.dataset.changed=1" value="${esc(w[k])}"></label>`).join('')+deckFields(w)+'</fieldset>'
 }
 function edit(i){
  drafts=[{...words[i]}]
@@ -234,6 +236,7 @@ function commit(i=-1){
  const list=[]
  for(const box of dlg.querySelectorAll('fieldset')){
  const w={...drafts[box.dataset.index],sample:false}
+ readDeckFields(w,box)
  for(const el of box.querySelectorAll('input'))w[el.name]=el.value.trim()
  if(!w.vi){box.querySelector('input').focus();return $('#error').textContent='Cần nhập nghĩa cho '+w.word}
  list.push(w)
@@ -241,6 +244,7 @@ function commit(i=-1){
  if(!list.length)return add()
  const result=words.slice()
  if(i>=0)result[i]=list[0];else result.unshift(...list)
+ study.activeDeck=list[0].deck
  if(save(result)){personal=true;resetHome();note('Đã lưu '+list.length+' từ.')}
 }
 function backup(){
@@ -271,7 +275,7 @@ function intro(n){
  if(n===1||n===2)viewId=3
  mode=n
  const [title,guide,example]=lessons[n]
- const group=pool(),review=n===0||n===3
+ const group=learnable(),review=n===0||n===3
  const enough=group.length&&(n!==1||new Set(group.map(w=>w.vi)).size>1)
  main.innerHTML=`${picker()}<section class="panel card">${review?`<div class="switch formats">${btn('Thẻ ghi nhớ','intro(0)',n===0?'active':'')}${btn('Viết tiếng Anh','intro(3)',n===3?'active':'')}</div>`:''}<h2>${n===0?'Thẻ ghi nhớ':title}</h2><p><b>Cách làm</b></p>${guide}<p><b>Ví dụ giải mẫu</b></p>${example} ${n===2?hear("speak('cat')"):''}
  <p>${!review?'Mỗi bài dùng tối đa 5 từ. Bạn có thể luyện lại với thứ tự mới.':'Ưu tiên các từ đến hạn. Nếu quên, bạn sẽ gặp lại từ sau 10 phút. Khi nhớ đúng, khoảng cách ôn tăng dần từ 1 đến 60 ngày.'}</p>
@@ -282,7 +286,7 @@ function mix(a){
  return a
 }
 function start(i){
- const group=pool()
+ const group=learnable()
  queue=mode===1||mode===2?mix(group.slice(i*5,i*5+5)):mix((due().length?due():group).sort((a,b)=>(a.due||Infinity)-(b.due||Infinity)).slice(0,10))
  index=0;answers=[];locked=!!mode;hidePop();question()
 }
@@ -294,7 +298,7 @@ function question(){
  let body=''
  if(mode===0)body=btn('Xem nghĩa','reveal()','primary')
  if(mode===1){
- const others=[...new Set(pool().map(x=>x.vi))].filter(v=>v!==w.vi)
+ const others=[...new Set(learnable().map(x=>x.vi))].filter(v=>v!==w.vi)
  options=mix([w.vi,...mix(others).slice(0,3)])
  body=options.map((s,i)=>btn(esc(s),'answer('+i+')')).join('')
  }
@@ -333,8 +337,8 @@ function nextWritten(){
  ${btn('Tiếp tục ôn','intro(3)','primary')}</section>`
  scrollTo(0,0)
 }
-function schedule(ok){
- const w=current(),level=ok?Math.min((w.retry?0:w.level)+1,6):1
+function schedule(ok,w=current()){
+ const level=ok?Math.min((w.retry?0:w.level)+1,6):1
  logStudy('word',w)
  return save(words.map(x=>idOf(x)===idOf(w)?{...x,level,retry:!ok,due:Date.now()+(ok?intervals[level]*86400000:600000)}:x))
 }
@@ -390,9 +394,12 @@ function fromSelection(){
 }
 function saveSelected(){
  const w={...selected}
+ readDeckFields(w,dlg)
  for(const el of dlg.querySelectorAll('fieldset input'))w[el.name]=el.value.trim()
  if(!w.vi)return $('#error').textContent='Hãy nhập nghĩa tiếng Việt.'
- if(words.some(x=>!x.topic&&x.word===w.word)||save([w,...words])){
+ const existing=words.find(x=>!x.topic&&x.word===w.word)
+ study.activeDeck=existing?deckOf(existing).id:w.deck
+ if(save(existing?words:[w,...words])){
  dlg.close();if($('#rows')){personal=true;resetHome()};note('Đã lưu')
  }
 }

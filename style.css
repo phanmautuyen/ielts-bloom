@@ -286,3 +286,22 @@ nav button,nav button:first-child+button{font-size:clamp(9px,2.6vw,12px);white-s
 @media(max-width:1120px){#backup span{display:none}#backup,#aiOpen{padding-inline:10px}}
 @media(max-width:760px){.aiStrip{align-items:stretch;flex-direction:column;padding:16px}.aiStrip .taskButtons button{padding:10px 4px;font-size:12px}.aiStrip .taskButtons{margin:0}#aiUrl,#aiKey{font-size:16px}.account{gap:5px}}
 @media(max-width:350px){#aiOpen svg{display:none}.aiStrip .taskButtons{flex-wrap:wrap}}
+
+.deckPanel{background:#def7ef;padding:24px;border-radius:20px;margin-bottom:22px;overflow-wrap:anywhere}
+.deckPanel h2{margin:0;font-size:25px}
+.deckPanel p{margin:5px 0 18px}
+.deckActions,.deckLine,.deckLetters{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
+.deckPanel .deckActions{float:right}
+.deckLesson{max-width:940px;margin:30px auto;overflow-wrap:anywhere}
+.deckLine{justify-content:space-between}
+.deckLine b{flex:1}
+.deckLesson progress{display:block;width:100%;accent-color:var(--green);margin:14px 0 28px}
+.deckCard{max-width:760px;margin:auto;padding:clamp(18px,4vw,44px);text-align:center}
+.deckCard .kicker{justify-content:center;color:var(--green)}
+.deckCard h1{font-size:clamp(29px,5vw,44px);margin:28px 0 0}
+.deckCard .deckLine{margin-top:36px}
+.deckLetters{margin-top:20px;gap:7px}
+.deckLetters b{background:var(--mint);color:var(--green);border-radius:9px;padding:8px 12px;font-size:18px}
+#deckAnswer{width:100%;font-size:19px;margin-top:22px;padding:15px}
+#deckAnswer[aria-invalid="true"]{border-color:#c44545}
+@media(max-width:600px){.deckPanel .deckActions{float:none;justify-content:start;margin-bottom:12px}.deckLine small{font-size:12px}.deckCard .deckLine{gap:15px}.deckCard .deckLine button{flex:auto}}

@@ -15,6 +15,7 @@ function readStudy(raw){
  if(raw?.done?.[id])state.done[id]=true
  state.checks[id]=unit.checks.map((_,i)=>!!raw?.checks?.[id]?.[i])
  }
+ readDecks(state,raw)
  return state
 }
 let study=readStudy(),dailyRun=false
@@ -43,7 +44,7 @@ function navigation(n){
 const vocabLinks=()=>`<div class="switch vocabLinks">${['Sổ từ','Ôn tập','Kiểm tra'].map((s,i)=>btn(s,['home()','intro(0)','tests()'][i],viewId===i||i===2&&viewId===3?'active':'',['book-open','layers','clipboard-check'][i])).join('')}</div>`
 function remaining(){
  const used=dayLog().newWords
- return [...new Map(words.filter(w=>!w.level&&!used.includes(w.word)).reverse().map(w=>[w.word,w])).values()].reverse()
+ return [...new Map(words.filter(w=>!w.known&&!w.level&&!used.includes(w.word)).reverse().map(w=>[w.word,w])).values()].reverse()
 }
 function today(){
  nav(7)
